@@ -1,0 +1,7 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only the backend (Admin SDK) touches Firestore. The Admin SDK bypasses these rules.
+    match /{document=**} { allow read, write: if false; }
+  }
+}
