@@ -99,7 +99,7 @@ check("updateStrikes: 'unmeasured' keeps temperature counters", () => {
 });
 
 section("services/thermalService.ts");
-const grid = { width: 2, height: 2, pixel: [20, 30, 25, 40] };
+const grid = { width: 2, height: 2, pixels: [20, 30, 25, 40] };
 check("analyzeGrid: min, max, average, hotspot position", () => {
   assert.deepEqual(analyzeGrid(grid), { minC: 20, maxC: 40, avgC: 28.8, hotspot: { x: 1, y: 1 } });
 });

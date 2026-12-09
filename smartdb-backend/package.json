@@ -7,7 +7,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch src/server.ts",
     "check:pure": "tsx src/script/checkPure.ts",
-    "check:db": "tsc src/script/checkDb.ts"
+    "check:db": "tsx src/script/checkDb.ts",
+    "simulate": "tsx src/script/simulate.ts"
   },
   "keywords": [],
   "author": "",

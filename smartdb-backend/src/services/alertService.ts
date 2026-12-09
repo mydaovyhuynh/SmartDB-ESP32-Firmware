@@ -28,13 +28,44 @@ const keyOf = (c: Candidate) => `${c.type}_${c.severity}`;
  * so one noisy sample doesn't wake anyone up. `unmeasured` = types this request carried no data for
  * (a current-only frame has no temperature), their counters are kept as they were.
  */
-export function updateStrikes(prev: Record<string, number> | undefined, candidates: Candidate[], unmeasured: AlertType[] = []) {
+
+
+export function updateStrikes(
+  prev: Record<string, number> | undefined,
+  candidates: Candidate[],
+  unmeasured: AlertType[] = []
+) {
   const strikes: Record<string, number> = {};
-  for (const [k, v] of Object.entries(prev ?? {})) if (unmeasured.some((t) => k.startsWith(`${t}_`))) strikes[k] = v;
-  for (const c of candidates) strikes[keyOf(c)] = (prev?.[keyOf(c)] ?? 0) + 1;
-  const confirmed = candidates.filter((c) => strikes[keyOf(c)] >= config.alertConfirmCount);
+
+  // Preserve counters only for measurements not included in this request.
+  for (const [key, value] of Object.entries(prev ?? {})) {
+    if (unmeasured.some((type) => key.startsWith(`${type}_`))) {
+      strikes[key] = value;
+    }
+  }
+
+  // A normal measured condition resets its previous strikes.
+  // Only current candidates receive new strikes.
+  for (const candidate of candidates) {
+    const key = keyOf(candidate);
+    strikes[key] = (prev?.[key] ?? 0) + 1;
+  }
+
+  const confirmed = candidates.filter(
+    (candidate) =>
+      strikes[keyOf(candidate)] >= config.alertConfirmCount
+  );
+
   return { strikes, confirmed };
 }
+
+// export function updateStrikes(prev: Record<string, number> | undefined, candidates: Candidate[], unmeasured: AlertType[] = []) {
+//   const strikes: Record<string, number> = {};
+//   for (const [k, v] of Object.entries(prev ?? {})) if (unmeasured.some((t) => k.startsWith(`${t}_`))) strikes[k] = v;
+//   for (const c of candidates) strikes[keyOf(c)] = (prev?.[keyOf(c)] ?? 0) + 1;
+//   const confirmed = candidates.filter((c) => strikes[keyOf(c)] >= config.alertConfirmCount);
+//   return { strikes, confirmed };
+// }
 
 /** Saves the alert, unless the same type+severity already fired within the cooldown. */
 export async function createAlert(dev: DeviceCtx, c: Candidate, source: AlertSource): Promise<string | null> {

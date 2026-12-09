@@ -25,6 +25,9 @@ export async function runThermalAi(dev: DeviceCtx, grid: Grid, stats: ThermalSta
   const now = Timestamp.now();
   try {
     const result = await inferThermal(renderPng(grid, stats));
+    console.log("AI RESULT:", JSON.stringify(result, null, 2));
+    console.log("MAX TEMPERATURE:", stats.maxC);
+    console.log("CONFIDENCE THRESHOLD:", config.roboflowMinConfidence);
     const hits = result.detections.filter((d) => d.confidence >= config.roboflowMinConfidence);
 
     await updateDevice(dev, { latestAi: { at: now, status: "ok", topClass: result.topClass, topConfidence: result.topConfidence, hits: hits.length } });

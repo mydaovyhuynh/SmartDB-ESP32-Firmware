@@ -19,7 +19,7 @@ export async function deviceAuth(req: Request, res:Response, next: NextFunction)
 }
 
 //Mobile app
-export async function appAuth(res:Response, req:Request, next:NextFunction){
+export async function appAuth(req: Request, res: Response, next: NextFunction){
     const key = req.header('x-app-key') ?? '';
     if(!key || !sameSecret(key, config.appApiKey)) return void res.status(401).json({error: 'unauthorized'});
     res.locals.device = await getDemoDevice();

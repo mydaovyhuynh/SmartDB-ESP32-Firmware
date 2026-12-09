@@ -7,3 +7,7 @@ wifi_credentials.h
 
 # VS Code local settings
 .vscode/
+
+.env
+*firebase-adminsdk*.json
+.DS_Store

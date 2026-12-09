@@ -1,21 +1,49 @@
+import { evaluate } from "./alertService";
 import type { Timestamp as FsTimestamp } from "firebase-admin/firestore";
 import { listRecentAlerts, toAlertJson, type AlertRecord } from "../models/alertModels";
 import type { DeviceCtx, Status } from "../models/deviceModel";
 import { getHourlyRollup } from "../models/readingModel";
 import type { Period } from "../models/schema";
 
+
 type AlertRow = Pick<AlertRecord, "severity" | "reviewed">;
 const iso = (t: unknown) => (t as FsTimestamp | undefined)?.toDate().toISOString() ?? null;
 
 /** Maps device state + recent unreviewed alerts to the app's SystemMode ("loading"/"error" stay client-side). */
-export function deriveMode(status: Status, last24h: AlertRow[]) {
+// export function deriveMode(status: Status, last24h: AlertRow[]) {
+//   if (status === "offline") return "offline" as const;
+//   if (status === "stale") return "stale" as const;
+//   const open = last24h.filter((a) => !a.reviewed);
+//   if (open.some((a) => a.severity === "critical")) return "critical" as const;
+//   if (open.some((a) => a.severity === "warning")) return "warning" as const;
+//   return "normal" as const;
+// }
+
+
+export function deriveMode(
+  status: Status,
+  current: number | null | undefined,
+  maxTempC: number | null | undefined
+) {
   if (status === "offline") return "offline" as const;
   if (status === "stale") return "stale" as const;
-  const open = last24h.filter((a) => !a.reviewed);
-  if (open.some((a) => a.severity === "critical")) return "critical" as const;
-  if (open.some((a) => a.severity === "warning")) return "warning" as const;
+
+  const readings = evaluate({
+    current: current ?? 0,
+    maxTempC: maxTempC ?? undefined,
+  });
+
+  if (readings.some((r) => r.severity === "critical")) {
+    return "critical" as const;
+  }
+
+  if (readings.some((r) => r.severity === "warning")) {
+    return "warning" as const;
+  }
+
   return "normal" as const;
 }
+
 
 /** Illustrative score, same caveat as the app: not a validated safety formula. */
 export function safetyScore(status: Status, last24h: AlertRow[]) {
@@ -40,7 +68,7 @@ export async function buildHome(dev: DeviceCtx) {
 
   return {
     device: { id: dev.id, name: dev.data.name ?? dev.id, status, lastSeen: iso(dev.data.lastSeen) },
-    mode: deriveMode(status, last24h),
+    mode: deriveMode(status, l.current, l.thermal?.maxC),
     metrics: {
       current: l.current ?? null,
       power: l.power ?? null, powerIsEstimate: !!l.powerIsEstimate, // no voltage sensor: show as "estimated"

@@ -5,15 +5,15 @@ import type { Grid, ThermalStats } from "../models/schema";
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** Cheap, AI-free numbers from the MLX90640's 768 temperatures: hottest, coldest, average, hotspot position. */
-export function analyzeGrid({ width, pixel }: Grid): ThermalStats {
+export function analyzeGrid({ width, pixels }: Grid): ThermalStats {
   let min = Infinity, max = -Infinity, sum = 0, maxIndex = 0;
-  pixel.forEach((v, i) => {
+  pixels.forEach((v, i) => {
     sum += v;
     if (v < min) min = v;
     if (v > max) { max = v; maxIndex = i; }
   });
   return {
-    minC: round1(min), maxC: round1(max), avgC: round1(sum / pixel.length),
+    minC: round1(min), maxC: round1(max), avgC: round1(sum / pixels.length),
     hotspot: { x: maxIndex % width, y: Math.floor(maxIndex / width) },
   };
 }
@@ -47,7 +47,7 @@ export function renderPng(grid: Grid, stats: ThermalStats): Buffer {
   for (let y = 0; y < png.height; y++) {
     for (let x = 0; x < png.width; x++) {
       const src = Math.floor(y / scale) * grid.width + Math.floor(x / scale);
-      const t = Math.min(1, Math.max(0, (grid.pixel[src] - lo) / span));
+      const t = Math.min(1, Math.max(0, (grid.pixels[src] - lo) / span));
       const [r, g, b] = colorAt(t);
       const i = (y * png.width + x) * 4;
       png.data[i] = r; png.data[i + 1] = g; png.data[i + 2] = b; png.data[i + 3] = 255;
