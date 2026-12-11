@@ -1,7 +1,8 @@
-import {Router} from "express";
-import {deviceRoutes} from "./deviceRoutes";
-import {appRoutes} from "./appRoutes";
+import { Router } from "express";
+import { appRoutes } from "./appRoutes";
+import { deviceRoutes } from "./deviceRoutes";
 
 export const apiRouter = Router();
-apiRouter.use(deviceRoutes);
-apiRouter.use(appRoutes);
+
+apiRouter.use(deviceRoutes); // /api/ingest (device key)
+apiRouter.use(appRoutes);    // everything else under /api (app login)

@@ -16,7 +16,7 @@ export async function inferThermal(png: Buffer): Promise<AiResult> {
     signal: AbortSignal.timeout(8000), // never let a slow external service hang us
   });
   if (!res.ok) throw new Error(`roboflow_http_${res.status}`);
-  return normalize(config.roboflowModel, (await res.json()) as Record<string, any>); //notednoted
+  return normalize(config.roboflowModel, (await res.json()) as Record<string, any>);
 }
 
 /** Handles object-detection (array) and classification (object) answers. */

@@ -1,22 +1,19 @@
-import { initializeApp, getApps, cert, applicationDefault } from "firebase-admin/app";
-import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
-import { getAuth } from "firebase-admin/auth";
-import { getMessaging } from "firebase-admin/messaging";
-import {config} from './env';
+import admin from "firebase-admin";
+import { config } from "./env";
 
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: config.serviceAccountJson
+      ? admin.credential.cert(JSON.parse(config.serviceAccountJson))
+      : admin.credential.applicationDefault(),
+  });
+}
 
-const firebaseApp = getApps().length
-  ? getApps()[0]
-  : initializeApp({
-      credential: config.serviceAccountJson
-        ? cert(JSON.parse(config.serviceAccountJson))
-        : applicationDefault(),
-    });
-
-export const db = getFirestore(firebaseApp);
-
+export const db = admin.firestore();
+// Firestore rejects `undefined` values; this skips them instead of crashing a request.
 db.settings({ ignoreUndefinedProperties: true });
 
-export const auth = getAuth(firebaseApp);
-export const messaging = getMessaging(firebaseApp);
-export { FieldValue, Timestamp };
+export const auth = admin.auth();
+export const messaging = admin.messaging();
+export const FieldValue = admin.firestore.FieldValue;
+export const Timestamp = admin.firestore.Timestamp;

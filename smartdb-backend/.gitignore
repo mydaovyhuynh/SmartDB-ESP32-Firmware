@@ -1,4 +1,8 @@
 node_modules
 dist
 .env
-/Users/nyheang/SmartDB-ESP32-Firmware/smartdb-backend/smartdb-egen-firebase-adminsdk-fbsvc-469382b3db.json
+serviceAccountKey.json
+thermal-latest.png
+thermal-tests
+thermal-dataset-v2
+thermal-dataset.zip

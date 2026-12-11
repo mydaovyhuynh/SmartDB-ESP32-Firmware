@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { listAlerts, reviewAlert } from "../controllers/alertController";
 import { getHistory, getHome, getThermalLatest } from "../controllers/dashboardController";
-import { appAuth } from "../middleware/auth";
-import { appLimiter } from "../middleware/ratelimiter";
+import { appAuth } from "../middlewares/auth";
+import { appLimiter } from "../middlewares/rateLimiters";
 
 export const appRoutes = Router();
 

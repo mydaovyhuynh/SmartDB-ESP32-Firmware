@@ -1,11 +1,11 @@
-import {Router} from "express";
-import {receiveReading} from "../controllers/deviceController";
-import {deviceAuth, appAuth} from "../middleware/auth";
-import {deviceLimiter} from "../middleware/ratelimiter";
-import {validateBody} from "../middleware/validate";
-import {ingestSchema} from "../models/schema";
+import { Router } from "express";
+import { receiveReading } from "../controllers/deviceController";
+import { deviceAuth } from "../middlewares/auth";
+import { deviceLimiter } from "../middlewares/rateLimiters";
+import { validateBody } from "../middlewares/validate";
+import { ingestSchema } from "../models/schemas";
 
 export const deviceRoutes = Router();
 
-//order of handlers is important, first check the device api key, then validate the body, then process the reading
-deviceRoutes.post("/ingest", deviceLimiter, deviceAuth, validateBody(ingestSchema), receiveReading); //only handle http post from the ESP32 device, not from the mobile app
+// Order matters: limit → who are you? → is the body valid? → do the work
+deviceRoutes.post("/ingest", deviceLimiter, deviceAuth, validateBody(ingestSchema), receiveReading);

@@ -1,18 +1,19 @@
 // Tests every function that needs NO database. Run: npm run check:pure
 import assert from "node:assert/strict";
 import { config } from "../config/env";
-import { LIMITS } from "../config/threshold";
-import { toAlertJson } from "../models/alertModels";
-import { ingestSchema, periodSchema } from "../models/schema";
-import { errorHandler, notFound } from "../middleware/errorHandler";
-import { validateBody } from "../middleware/validate";
+import { LIMITS } from "../config/thresholds";
+import { toAlertJson } from "../models/alertModel";
+import { ingestSchema, periodSchema } from "../models/schemas";
+import { errorHandler, notFound } from "../middlewares/errorHandler";
+import { validateBody } from "../middlewares/validate";
 import { shouldRunAi } from "../services/aiService";
 import { evaluate, updateStrikes } from "../services/alertService";
-import { deriveMode, safetyScore } from "../services/insightService";
+import { deriveMode, safetyScore } from "../services/insightsService";
 import { nextStatus } from "../services/monitorService";
 import { normalize } from "../services/roboflowService";
 import { roboflowEnabled } from "../services/roboflowService";
-import { analyzeGrid, renderPng } from "../services/thermalService";
+import { PNG } from "pngjs";
+import { analyzeGrid, PALETTE_NAMES, renderPng } from "../services/thermalService";
 
 let passed = 0, failed = 0;
 function check(name: string, fn: () => void) {
@@ -36,8 +37,8 @@ check("env.ts: settings loaded with the right types", () => {
   assert.ok(config.alertConfirmCount >= 1);
 });
 check("thresholds.ts: warning level is below critical level", () => {
-  assert.ok(LIMITS.temp.warning < LIMITS.temp.critical);
-  assert.ok(LIMITS.current.warning < LIMITS.current.critical);
+  assert.ok(LIMITS.temp.warn < LIMITS.temp.crit);
+  assert.ok(LIMITS.current.warn < LIMITS.current.crit);
 });
 
 section("models/schemas.ts");
@@ -110,6 +111,22 @@ check("renderPng: valid PNG of the right size", () => {
   assert.equal(png.readUInt32BE(20), grid.height * config.thermalUpscale);
 });
 
+check("renderPng: every palette gives a different picture", () => {
+  const stats = analyzeGrid(grid);
+  const pics = PALETTE_NAMES.map((palette) => renderPng(grid, stats, { palette }).toString("base64"));
+  assert.equal(new Set(pics).size, PALETTE_NAMES.length);
+});
+check("renderPng: whitehot paints cold black and hot white; flipX mirrors it", () => {
+  const strip = { width: 2, height: 1, pixels: [20, 40] };
+  const px = (flipX: boolean) => PNG.sync.read(renderPng(strip, analyzeGrid(strip), { palette: "whitehot", smooth: false, upscale: 1, flipX, scale: "auto" })).data;
+  assert.equal(px(false)[0], 0); assert.equal(px(false)[4], 255);   // [cold, hot]
+  assert.equal(px(true)[0], 255); assert.equal(px(true)[4], 0);     // mirrored
+});
+check("renderPng: smooth and blocky are different pictures", () => {
+  const stats = analyzeGrid(grid);
+  assert.notEqual(renderPng(grid, stats, { smooth: true }).toString("base64"), renderPng(grid, stats, { smooth: false }).toString("base64"));
+});
+
 section("services/roboflowService.ts");
 check("normalize: object-detection answer, sorted by confidence", () => {
   const r = normalize("p/1", { predictions: [{ class: "a", confidence: 0.4 }, { class: "b", confidence: 0.9, x: 1, y: 2, width: 3, height: 4 }] });
@@ -159,7 +176,7 @@ check("nextStatus: online, stale, offline by silence time", () => {
   assert.equal(nextStatus(now - (config.offlineAfterSec + 1) * 1000, now), "offline");
 });
 
-section("middleware/validate.ts");
+section("middlewares/");
 check("validateBody: bad body gets 400 and never reaches next()", () => {
   let nextCalled = false; const res = fakeRes();
   validateBody(ingestSchema)({ body: { current: -5 } } as any, res, () => { nextCalled = true; });

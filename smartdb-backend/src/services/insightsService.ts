@@ -1,49 +1,21 @@
-import { evaluate } from "./alertService";
 import type { Timestamp as FsTimestamp } from "firebase-admin/firestore";
-import { listRecentAlerts, toAlertJson, type AlertRecord } from "../models/alertModels";
+import { listRecentAlerts, toAlertJson, type AlertRecord } from "../models/alertModel";
 import type { DeviceCtx, Status } from "../models/deviceModel";
-import { getHourlyRollup } from "../models/readingModel";
-import type { Period } from "../models/schema";
-
+import { getHourlyRollups } from "../models/readingModel";
+import type { Period } from "../models/schemas";
 
 type AlertRow = Pick<AlertRecord, "severity" | "reviewed">;
 const iso = (t: unknown) => (t as FsTimestamp | undefined)?.toDate().toISOString() ?? null;
 
 /** Maps device state + recent unreviewed alerts to the app's SystemMode ("loading"/"error" stay client-side). */
-// export function deriveMode(status: Status, last24h: AlertRow[]) {
-//   if (status === "offline") return "offline" as const;
-//   if (status === "stale") return "stale" as const;
-//   const open = last24h.filter((a) => !a.reviewed);
-//   if (open.some((a) => a.severity === "critical")) return "critical" as const;
-//   if (open.some((a) => a.severity === "warning")) return "warning" as const;
-//   return "normal" as const;
-// }
-
-
-export function deriveMode(
-  status: Status,
-  current: number | null | undefined,
-  maxTempC: number | null | undefined
-) {
+export function deriveMode(status: Status, last24h: AlertRow[]) {
   if (status === "offline") return "offline" as const;
   if (status === "stale") return "stale" as const;
-
-  const readings = evaluate({
-    current: current ?? 0,
-    maxTempC: maxTempC ?? undefined,
-  });
-
-  if (readings.some((r) => r.severity === "critical")) {
-    return "critical" as const;
-  }
-
-  if (readings.some((r) => r.severity === "warning")) {
-    return "warning" as const;
-  }
-
+  const open = last24h.filter((a) => !a.reviewed);
+  if (open.some((a) => a.severity === "critical")) return "critical" as const;
+  if (open.some((a) => a.severity === "warning")) return "warning" as const;
   return "normal" as const;
 }
-
 
 /** Illustrative score, same caveat as the app: not a validated safety formula. */
 export function safetyScore(status: Status, last24h: AlertRow[]) {
@@ -68,7 +40,7 @@ export async function buildHome(dev: DeviceCtx) {
 
   return {
     device: { id: dev.id, name: dev.data.name ?? dev.id, status, lastSeen: iso(dev.data.lastSeen) },
-    mode: deriveMode(status, l.current, l.thermal?.maxC),
+    mode: deriveMode(status, last24h),
     metrics: {
       current: l.current ?? null,
       power: l.power ?? null, powerIsEstimate: !!l.powerIsEstimate, // no voltage sensor: show as "estimated"
@@ -92,7 +64,7 @@ const PERIODS: Record<Period, { hours: number; buckets: number }> = {
 export async function history(dev: DeviceCtx, period: Period) {
   const { hours, buckets } = PERIODS[period];
   const since = Date.now() - hours * HOUR;
-  const rollups = await getHourlyRollup(dev, since);
+  const rollups = await getHourlyRollups(dev, since);
 
   const size = (hours * HOUR) / buckets;
   const acc = Array.from({ length: buckets }, () => ({ n: 0, nTemp: 0, current: 0, power: 0, temperature: 0 }));
@@ -120,4 +92,3 @@ export async function history(dev: DeviceCtx, period: Period) {
     readings: { current: series("current", 1), power: series("power", 2), temperature: series("temperature", 1) },
   };
 }
-
